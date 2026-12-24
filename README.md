@@ -31,9 +31,9 @@ A gesture-driven Metro UI shell in Windows 11 Fluent style built with **Rust** a
 - `Alt + Up`: Toggle Recent Apps overview
 - `Esc`: Dismiss open overlays or return to Start
 
-## Running on Windows 11 ARM64
+## Running on Windows 11 (ARM64 & AMD64)
 
-Download `windows-mobile-shell-win11-arm64.zip` from GitHub Actions artifacts and extract `windows-mobile-shell.exe`:
+Download `windows-mobile-shell-win11-arm64.zip` (for ARM64) or `windows-mobile-shell-win11-amd64.zip` (for x86_64/AMD64) from GitHub Actions artifacts and extract `windows-mobile-shell.exe`:
 
 ```powershell
 # Default on Windows 11: fullscreen shell with auto Phone/Tablet orientation detection

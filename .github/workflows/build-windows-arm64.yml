@@ -1,4 +1,4 @@
-name: Build Windows 11 ARM64
+name: Build Windows 11 (ARM64 & AMD64)
 
 on:
   push:
@@ -30,42 +30,53 @@ jobs:
       - name: Run unit tests
         run: cargo test --verbose
 
-  build-windows-arm64:
-    name: Build Windows 11 ARM64 (aarch64-pc-windows-msvc)
+  build-windows:
+    name: Build Windows 11 ${{ matrix.arch_label }} (${{ matrix.target }})
     runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch_label: arm64
+            target: aarch64-pc-windows-msvc
+            msvc_arch: amd64_arm64
+          - arch_label: amd64
+            target: x86_64-pc-windows-msvc
+            msvc_arch: amd64
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install Rust stable with ARM64 Windows target
+      - name: Install Rust stable with ${{ matrix.target }} target
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-pc-windows-msvc
+          targets: ${{ matrix.target }}
 
       - name: Cache Cargo registry & build
         uses: Swatinem/rust-cache@v2
         with:
-          key: windows-arm64
+          key: windows-${{ matrix.arch_label }}
 
-      - name: Configure MSVC ARM64 cross-compilation environment
+      - name: Configure MSVC environment (${{ matrix.msvc_arch }})
         uses: ilammy/msvc-dev-cmd@v1
         with:
-          arch: amd64_arm64
+          arch: ${{ matrix.msvc_arch }}
 
-      - name: Build release binary for Windows 11 ARM64
-        run: cargo build --release --target aarch64-pc-windows-msvc
+      - name: Build release binary for Windows 11 ${{ matrix.arch_label }}
+        run: cargo build --release --target ${{ matrix.target }}
 
-      - name: Package ARM64 release bundle
+      - name: Package ${{ matrix.arch_label }} release bundle
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path dist/windows-mobile-shell-win11-arm64 | Out-Null
-          Copy-Item target/aarch64-pc-windows-msvc/release/windows-mobile-shell.exe dist/windows-mobile-shell-win11-arm64/
-          Copy-Item README.md dist/windows-mobile-shell-win11-arm64/
-          Compress-Archive -Path dist/windows-mobile-shell-win11-arm64/* -DestinationPath dist/windows-mobile-shell-win11-arm64.zip -Force
+          $bundle = "windows-mobile-shell-win11-${{ matrix.arch_label }}"
+          New-Item -ItemType Directory -Force -Path "dist/$bundle" | Out-Null
+          Copy-Item "target/${{ matrix.target }}/release/windows-mobile-shell.exe" "dist/$bundle/"
+          Copy-Item README.md "dist/$bundle/"
+          Compress-Archive -Path "dist/$bundle/*" -DestinationPath "dist/$bundle.zip" -Force
 
-      - name: Upload Windows 11 ARM64 artifact
+      - name: Upload Windows 11 ${{ matrix.arch_label }} artifact
         uses: actions/upload-artifact@v4
         with:
-          name: windows-mobile-shell-win11-arm64
-          path: dist/windows-mobile-shell-win11-arm64.zip
+          name: windows-mobile-shell-win11-${{ matrix.arch_label }}
+          path: dist/windows-mobile-shell-win11-${{ matrix.arch_label }}.zip
           retention-days: 30
