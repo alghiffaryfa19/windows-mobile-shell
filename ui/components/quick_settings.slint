@@ -51,6 +51,7 @@ component QuickToggleButton inherits Rectangle {
 }
 
 export component QuickSettingsOverlay inherits Rectangle {
+    in property <bool> open: false;
     in property <bool> is-tablet: false;
     in property <string> time-text: "6:03 AM";
     in property <string> date-text: "Friday, May 3";
@@ -71,10 +72,16 @@ export component QuickSettingsOverlay inherits Rectangle {
     callback clear-notifications();
     callback dismiss-notification(string);
 
+    visible: root.open || self.opacity > 0.01;
+    opacity: root.open ? 1.0 : 0.0;
     background: root.is-tablet ? #04091766 : #040917B8;
+    clip: true;
+
+    animate opacity { duration: 170ms; easing: ease-out; }
 
     // Click outside to dismiss
     TouchArea {
+        enabled: root.open;
         clicked => { root.dismiss(); }
     }
 
@@ -83,7 +90,7 @@ export component QuickSettingsOverlay inherits Rectangle {
     // - Tablet (Req 19): floating top-right panel, NOT full horizontal
     Rectangle {
         x: root.is-tablet ? (parent.width - 392px) : 0px;
-        y: root.is-tablet ? 44px : 0px;
+        y: root.open ? (root.is-tablet ? 44px : 0px) : -parent.height;
         width: root.is-tablet ? 376px : parent.width;
         height: root.is-tablet ? min(parent.height - 84px, 600px) : parent.height;
         border-radius: root.is-tablet ? ShellTheme.radius-panel : 0px;
@@ -91,6 +98,8 @@ export component QuickSettingsOverlay inherits Rectangle {
         border-width: root.is-tablet ? 1px : 0px;
         border-color: ShellTheme.border-strong;
         clip: true;
+
+        animate y { duration: 220ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
 
         // Absorb clicks inside panel
         TouchArea {}

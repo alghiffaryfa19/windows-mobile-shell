@@ -172,6 +172,7 @@ component RecentCardItem inherits Rectangle {
 }
 
 export component RecentAppsOverlay inherits Rectangle {
+    in property <bool> open: false;
     in property <[CardModel]> cards;
     in property <bool> is-tablet: false;
 
@@ -179,16 +180,25 @@ export component RecentAppsOverlay inherits Rectangle {
     callback kill-card(string);
     callback dismiss();
 
+    visible: root.open || self.opacity > 0.01;
+    opacity: root.open ? 1.0 : 0.0;
     background: #040917DC;
+    clip: true;
+
+    animate opacity { duration: 180ms; easing: ease-out; }
 
     TouchArea {
+        enabled: root.open;
         clicked => { root.dismiss(); }
     }
 
     VerticalLayout {
+        y: root.open ? 0px : 32px;
         padding-top: 18px;
         padding-bottom: 18px;
         spacing: 14px;
+
+        animate y { duration: 200ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
 
         // Header
         HorizontalLayout {

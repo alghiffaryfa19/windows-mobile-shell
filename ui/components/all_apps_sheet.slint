@@ -3,6 +3,7 @@ import { ShellTheme, ShellIcon } from "../theme.slint";
 import { AppModel } from "../models.slint";
 
 export component AllAppsSheet inherits Rectangle {
+    in property <bool> open: false;
     in property <[AppModel]> apps;
     in-out property <string> search-query: "";
 
@@ -11,17 +12,23 @@ export component AllAppsSheet inherits Rectangle {
     callback launch-app(string);
     callback toggle-pin(string);
 
+    visible: root.open || self.opacity > 0.01;
+    opacity: root.open ? 1.0 : 0.0;
     background: #040917B0;
+    clip: true;
+
+    animate opacity { duration: 180ms; easing: ease-out; }
 
     // Backdrop tap to dismiss
     TouchArea {
+        enabled: root.open;
         clicked => { root.close-sheet(); }
     }
 
-    // Sliding sheet container
+    // Sliding sheet container (smooth Metro slide-up)
     Rectangle {
         x: 0px;
-        y: 52px;
+        y: root.open ? 52px : parent.height;
         width: parent.width;
         height: parent.height - 52px;
         border-top-left-radius: ShellTheme.radius-panel;
@@ -30,6 +37,8 @@ export component AllAppsSheet inherits Rectangle {
         border-width: 1px;
         border-color: ShellTheme.border-subtle;
         clip: true;
+
+        animate y { duration: 240ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
 
         // Absorb clicks inside sheet
         TouchArea {}

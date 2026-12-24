@@ -4,6 +4,8 @@ import { TileModel } from "../models.slint";
 component LiveTileCard inherits Rectangle {
     in property <TileModel> tile;
     in property <bool> edit-mode: false;
+    in property <int> live-phase: 0;
+    in property <int> tile-index: 0;
 
     callback launch(string);
     callback cycle-size(string);
@@ -11,235 +13,301 @@ component LiveTileCard inherits Rectangle {
     callback move-next(string);
     callback unpin(string);
 
-    border-radius: ShellTheme.radius-tile;
-    background: tile-touch.has-hover ? ShellTheme.surface-tile-hover : ShellTheme.surface-tile;
-    border-width: root.edit-mode ? 1.5px : 1px;
-    border-color: root.edit-mode ? ShellTheme.accent : ShellTheme.border-subtle;
-    clip: true;
+    property <bool> show-live-face:
+        root.tile.is-live && !root.edit-mode && root.tile.size != "small" && root.tile.subtitle != ""
+        && Math.mod(root.live-phase + root.tile-index, 3) == 1;
+    property <length> press-inset: tile-touch.pressed ? 2.5px : 0px;
 
-    animate background { duration: 120ms; }
-    animate border-color { duration: 140ms; }
+    background: transparent;
 
-    // Subtle tile color tint layer matching Lumia / MetroUI v4 translucent tiles
+    // Inner animated tile body for tactile Metro press depression
     Rectangle {
-        width: 100%;
-        height: 100%;
-        background: root.tile.accent;
-        opacity: 0.34;
-    }
+        x: root.press-inset;
+        y: root.press-inset;
+        width: parent.width - root.press-inset * 2;
+        height: parent.height - root.press-inset * 2;
+        border-radius: ShellTheme.radius-tile;
+        background: tile-touch.pressed
+            ? #26488CE8
+            : tile-touch.has-hover
+            ? ShellTheme.surface-tile-hover
+            : ShellTheme.surface-tile;
+        border-width: root.edit-mode ? 1.5px : 1px;
+        border-color: root.edit-mode
+            ? ShellTheme.accent
+            : tile-touch.pressed
+            ? ShellTheme.accent
+            : ShellTheme.border-subtle;
+        clip: true;
 
-    tile-touch := TouchArea {
-        mouse-cursor: pointer;
-        clicked => {
-            if (!root.edit-mode) {
-                root.launch(root.tile.app-id);
+        animate x { duration: 85ms; easing: ease-out; }
+        animate y { duration: 85ms; easing: ease-out; }
+        animate width { duration: 85ms; easing: ease-out; }
+        animate height { duration: 85ms; easing: ease-out; }
+        animate background { duration: 110ms; }
+        animate border-color { duration: 120ms; }
+
+        // Subtle tile color tint layer matching Windows 10 Mobile translucent tiles
+        Rectangle {
+            width: 100%;
+            height: 100%;
+            background: root.tile.accent;
+            opacity: 0.30;
+        }
+
+        tile-touch := TouchArea {
+            mouse-cursor: pointer;
+            clicked => {
+                if (!root.edit-mode) {
+                    root.launch(root.tile.app-id);
+                }
             }
         }
-    }
 
-    // Small (1x1): centered Fluent icon
-    if root.tile.size == "small" : ShellIcon {
-        name: root.tile.glyph;
-        has-custom-icon: root.tile.has-custom-icon;
-        custom-icon: root.tile.custom-icon;
-        icon-size: min(parent.width, parent.height) * 0.48;
-        x: (parent.width - self.width) / 2;
-        y: (parent.height - self.height) / 2;
-    }
-
-    // Medium (2x2): centered Fluent icon + crisp bottom-left Metro label
-    if root.tile.size == "medium" : Rectangle {
-        width: 100%;
-        height: 100%;
-        background: transparent;
-
-        ShellIcon {
+        // Small (1x1): centered Fluent icon
+        if root.tile.size == "small" : ShellIcon {
             name: root.tile.glyph;
             has-custom-icon: root.tile.has-custom-icon;
             custom-icon: root.tile.custom-icon;
-            icon-size: 40px;
+            icon-size: min(parent.width, parent.height) * 0.48;
             x: (parent.width - self.width) / 2;
-            y: (parent.height - self.height) / 2 - 8px;
+            y: (parent.height - self.height) / 2;
         }
 
-        if root.tile.is-live && !root.edit-mode : Rectangle {
-            x: parent.width - 14px;
-            y: 10px;
-            width: 6px;
-            height: 6px;
-            border-radius: 3px;
-            background: ShellTheme.accent;
-        }
+        // Medium (2x2): Windows 10 Mobile Live Tile with vertical peek transition
+        if root.tile.size == "medium" : Rectangle {
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            clip: true;
 
-        Text {
-            x: 10px;
-            y: parent.height - 24px;
-            width: parent.width - 20px;
-            text: root.tile.title;
-            color: ShellTheme.text-primary;
-            font-size: 12px;
-            font-weight: 600;
-            overflow: elide;
-        }
-    }
+            // Primary Icon Face (slides up when live info peeks in)
+            Rectangle {
+                x: 0px;
+                y: root.show-live-face ? -parent.height : 0px;
+                width: parent.width;
+                height: parent.height;
+                background: transparent;
 
-    // Wide (4x2): Fluent icon + live content + bottom-left Metro label
-    if root.tile.size == "wide" : Rectangle {
-        width: 100%;
-        height: 100%;
-        background: transparent;
+                animate y { duration: 340ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
 
-        HorizontalLayout {
-            padding: 14px;
-            spacing: 14px;
-            alignment: start;
-
-            ShellIcon {
-                name: root.tile.glyph;
-                has-custom-icon: root.tile.has-custom-icon;
-                custom-icon: root.tile.custom-icon;
-                icon-size: 42px;
-                y: (parent.height - self.height) / 2 - 6px;
+                ShellIcon {
+                    name: root.tile.glyph;
+                    has-custom-icon: root.tile.has-custom-icon;
+                    custom-icon: root.tile.custom-icon;
+                    icon-size: 40px;
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2 - 8px;
+                }
             }
+
+            // Secondary Live Info Face (slides up from bottom like Lumia Live Tiles)
+            Rectangle {
+                x: 0px;
+                y: root.show-live-face ? 0px : parent.height;
+                width: parent.width;
+                height: parent.height;
+                background: transparent;
+
+                animate y { duration: 340ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+
+                VerticalLayout {
+                    padding: 12px;
+                    padding-bottom: 28px;
+                    alignment: start;
+                    spacing: 4px;
+
+                    Text {
+                        text: root.tile.subtitle;
+                        color: ShellTheme.text-primary;
+                        font-size: 13px;
+                        font-weight: 500;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+
+            if root.tile.is-live && !root.edit-mode : Rectangle {
+                x: parent.width - 14px;
+                y: 10px;
+                width: 6px;
+                height: 6px;
+                border-radius: 3px;
+                background: ShellTheme.accent;
+            }
+
+            Text {
+                x: 10px;
+                y: parent.height - 24px;
+                width: parent.width - 20px;
+                text: root.tile.title;
+                color: ShellTheme.text-primary;
+                font-size: 12px;
+                font-weight: 600;
+                overflow: elide;
+            }
+        }
+
+        // Wide (4x2): Fluent icon + live content + Metro vertical peek
+        if root.tile.size == "wide" : Rectangle {
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            clip: true;
+
+            HorizontalLayout {
+                padding: 14px;
+                spacing: 14px;
+                alignment: start;
+
+                ShellIcon {
+                    name: root.tile.glyph;
+                    has-custom-icon: root.tile.has-custom-icon;
+                    custom-icon: root.tile.custom-icon;
+                    icon-size: 42px;
+                    y: (parent.height - self.height) / 2 - 4px;
+                }
+
+                VerticalLayout {
+                    vertical-stretch: 1;
+                    alignment: center;
+                    spacing: 3px;
+
+                    Text {
+                        text: root.tile.title;
+                        color: ShellTheme.text-primary;
+                        font-size: 15px;
+                        font-weight: 600;
+                        overflow: elide;
+                    }
+
+                    if root.tile.subtitle != "" : Text {
+                        text: root.tile.subtitle;
+                        color: root.show-live-face ? ShellTheme.accent : ShellTheme.text-secondary;
+                        font-size: 12px;
+                        overflow: elide;
+                        animate color { duration: 240ms; }
+                    }
+                }
+            }
+
+            if root.tile.is-live && !root.edit-mode : Rectangle {
+                x: parent.width - 14px;
+                y: 10px;
+                width: 6px;
+                height: 6px;
+                border-radius: 3px;
+                background: ShellTheme.accent;
+            }
+        }
+
+        // Customize overlay controls (Resize, Move Left/Right, Unpin)
+        if root.edit-mode : Rectangle {
+            x: 0px;
+            y: 0px;
+            width: 100%;
+            height: 100%;
+            background: #050C1FC4;
 
             VerticalLayout {
-                vertical-stretch: 1;
-                alignment: center;
-                spacing: 3px;
-
-                Text {
-                    text: root.tile.title;
-                    color: ShellTheme.text-primary;
-                    font-size: 15px;
-                    font-weight: 600;
-                    overflow: elide;
-                }
-
-                if root.tile.subtitle != "" : Text {
-                    text: root.tile.subtitle;
-                    color: ShellTheme.text-secondary;
-                    font-size: 12px;
-                    overflow: elide;
-                }
-            }
-        }
-
-        if root.tile.is-live && !root.edit-mode : Rectangle {
-            x: parent.width - 14px;
-            y: 10px;
-            width: 6px;
-            height: 6px;
-            border-radius: 3px;
-            background: ShellTheme.accent;
-        }
-    }
-
-    // Customize overlay controls (Resize, Move Left/Right, Unpin)
-    if root.edit-mode : Rectangle {
-        x: 0px;
-        y: 0px;
-        width: 100%;
-        height: 100%;
-        background: #050C1FC4;
-
-        VerticalLayout {
-            padding: 5px;
-            alignment: space-between;
-
-            HorizontalLayout {
+                padding: 5px;
                 alignment: space-between;
 
-                Rectangle {
-                    width: 24px;
-                    height: 24px;
-                    border-radius: 6px;
-                    background: resize-touch.has-hover ? ShellTheme.accent : ShellTheme.surface-control;
+                HorizontalLayout {
+                    alignment: space-between;
 
-                    ShellIcon {
-                        name: "resize";
-                        icon-size: 13px;
-                        icon-color: resize-touch.has-hover ? ShellTheme.on-accent : ShellTheme.text-primary;
-                        x: (parent.width - self.width) / 2;
-                        y: (parent.height - self.height) / 2;
+                    Rectangle {
+                        width: 24px;
+                        height: 24px;
+                        border-radius: 6px;
+                        background: resize-touch.has-hover ? ShellTheme.accent : ShellTheme.surface-control;
+
+                        ShellIcon {
+                            name: "resize";
+                            icon-size: 13px;
+                            icon-color: resize-touch.has-hover ? ShellTheme.on-accent : ShellTheme.text-primary;
+                            x: (parent.width - self.width) / 2;
+                            y: (parent.height - self.height) / 2;
+                        }
+
+                        resize-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.cycle-size(root.tile.app-id); }
+                        }
                     }
 
-                    resize-touch := TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => { root.cycle-size(root.tile.app-id); }
+                    Rectangle {
+                        width: 24px;
+                        height: 24px;
+                        border-radius: 6px;
+                        background: unpin-touch.has-hover ? ShellTheme.danger : ShellTheme.danger-bg;
+
+                        ShellIcon {
+                            name: "close";
+                            icon-size: 12px;
+                            icon-color: ShellTheme.text-primary;
+                            x: (parent.width - self.width) / 2;
+                            y: (parent.height - self.height) / 2;
+                        }
+
+                        unpin-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.unpin(root.tile.app-id); }
+                        }
                     }
                 }
 
-                Rectangle {
-                    width: 24px;
-                    height: 24px;
-                    border-radius: 6px;
-                    background: unpin-touch.has-hover ? ShellTheme.danger : ShellTheme.danger-bg;
+                HorizontalLayout {
+                    alignment: space-between;
 
-                    ShellIcon {
-                        name: "close";
-                        icon-size: 12px;
-                        icon-color: ShellTheme.text-primary;
-                        x: (parent.width - self.width) / 2;
-                        y: (parent.height - self.height) / 2;
+                    Rectangle {
+                        width: 24px;
+                        height: 22px;
+                        border-radius: 6px;
+                        background: prev-touch.has-hover ? ShellTheme.accent : ShellTheme.surface-control;
+
+                        Text {
+                            text: "<";
+                            color: prev-touch.has-hover ? ShellTheme.on-accent : ShellTheme.text-primary;
+                            font-size: 11px;
+                            font-weight: 700;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+
+                        prev-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.move-prev(root.tile.app-id); }
+                        }
                     }
 
-                    unpin-touch := TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => { root.unpin(root.tile.app-id); }
-                    }
-                }
-            }
-
-            HorizontalLayout {
-                alignment: space-between;
-
-                Rectangle {
-                    width: 24px;
-                    height: 22px;
-                    border-radius: 6px;
-                    background: prev-touch.has-hover ? ShellTheme.accent : ShellTheme.surface-control;
-
-                    Text {
-                        text: "<";
-                        color: prev-touch.has-hover ? ShellTheme.on-accent : ShellTheme.text-primary;
-                        font-size: 11px;
+                    if root.tile.size != "small" : Text {
+                        text: root.tile.size == "wide" ? "W" : "M";
+                        color: ShellTheme.accent;
+                        font-size: 10px;
                         font-weight: 700;
-                        horizontal-alignment: center;
                         vertical-alignment: center;
                     }
 
-                    prev-touch := TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => { root.move-prev(root.tile.app-id); }
-                    }
-                }
+                    Rectangle {
+                        width: 24px;
+                        height: 22px;
+                        border-radius: 6px;
+                        background: next-touch.has-hover ? ShellTheme.accent : ShellTheme.surface-control;
 
-                if root.tile.size != "small" : Text {
-                    text: root.tile.size == "wide" ? "W" : "M";
-                    color: ShellTheme.accent;
-                    font-size: 10px;
-                    font-weight: 700;
-                    vertical-alignment: center;
-                }
+                        Text {
+                            text: ">";
+                            color: next-touch.has-hover ? ShellTheme.on-accent : ShellTheme.text-primary;
+                            font-size: 11px;
+                            font-weight: 700;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
 
-                Rectangle {
-                    width: 24px;
-                    height: 22px;
-                    border-radius: 6px;
-                    background: next-touch.has-hover ? ShellTheme.accent : ShellTheme.surface-control;
-
-                    Text {
-                        text: ">";
-                        color: next-touch.has-hover ? ShellTheme.on-accent : ShellTheme.text-primary;
-                        font-size: 11px;
-                        font-weight: 700;
-                        horizontal-alignment: center;
-                        vertical-alignment: center;
-                    }
-
-                    next-touch := TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => { root.move-next(root.tile.app-id); }
+                        next-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.move-next(root.tile.app-id); }
+                        }
                     }
                 }
             }
@@ -256,7 +324,11 @@ export component MetroGrid inherits Rectangle {
     in property <string> clock-time: "5:54";
     in property <string> clock-date: "Friday, May 3";
     in property <int> open-app-count: 0;
+    in property <int> live-phase: 0;
     in-out property <bool> edit-mode: false;
+
+    out property <length> parallax-x: root.is-landscape ? (landscape-flick.content-x * 0.14) : 0px;
+    out property <length> parallax-y: !root.is-landscape ? (portrait-flick.content-y * 0.14) : 0px;
 
     callback launch-app(string);
     callback cycle-tile-size(string);
@@ -404,8 +476,10 @@ export component MetroGrid inherits Rectangle {
         }
 
         // PORTRAIT MODE: True 4-column 2D Metro Live Tiles Grid (vertical scroll)
-        if !root.is-landscape : Flickable {
-            vertical-stretch: 1;
+        portrait-flick := Flickable {
+            visible: !root.is-landscape;
+            vertical-stretch: !root.is-landscape ? 1 : 0;
+            max-height: !root.is-landscape ? 9999px : 0px;
             content-width: self.width;
             content-height: max(
                 140px,
@@ -444,9 +518,11 @@ export component MetroGrid inherits Rectangle {
                     }
                 }
 
-                for tile in root.tiles : LiveTileCard {
+                for tile[idx] in root.tiles : LiveTileCard {
                     tile: tile;
                     edit-mode: root.edit-mode;
+                    live-phase: root.live-phase;
+                    tile-index: idx;
                     x: tile.p-col * (root.p-cell + root.grid-gap);
                     y: tile.p-row * (root.p-cell + root.grid-gap);
                     width: tile.span-w * root.p-cell + (tile.span-w - 1) * root.grid-gap;
@@ -462,8 +538,10 @@ export component MetroGrid inherits Rectangle {
         }
 
         // LANDSCAPE MODE: True 4-row 2D Metro Live Tiles Grid (horizontal scroll, Tablet Metro style)
-        if root.is-landscape : Flickable {
-            vertical-stretch: 1;
+        landscape-flick := Flickable {
+            visible: root.is-landscape;
+            vertical-stretch: root.is-landscape ? 1 : 0;
+            max-height: root.is-landscape ? 9999px : 0px;
             content-width: max(
                 self.width,
                 root.landscape-cols * root.l-cell + max(0, root.landscape-cols - 1) * root.grid-gap + 16px
@@ -502,9 +580,11 @@ export component MetroGrid inherits Rectangle {
                     }
                 }
 
-                for tile in root.tiles : LiveTileCard {
+                for tile[idx] in root.tiles : LiveTileCard {
                     tile: tile;
                     edit-mode: root.edit-mode;
+                    live-phase: root.live-phase;
+                    tile-index: idx;
                     x: tile.l-col * (root.l-cell + root.grid-gap);
                     y: tile.l-row * (root.l-cell + root.grid-gap);
                     width: tile.span-w * root.l-cell + (tile.span-w - 1) * root.grid-gap;

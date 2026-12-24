@@ -75,12 +75,13 @@ export component ShellWindow inherits Window {
     in property <string> media-artist: "System Media";
     in property <[NotificationModel]> notifications;
 
-    // Overlay visibility state
+    // Overlay visibility state & live tile animation phase
     in-out property <bool> all-apps-open: false;
     in-out property <bool> recent-apps-open: false;
     in-out property <bool> quick-settings-open: false;
     in-out property <bool> tile-edit-mode: false;
     in-out property <string> app-search-query: "";
+    in property <int> live-tile-phase: 0;
 
     // Callbacks wired to Rust backend
     callback launch-app(string);
@@ -155,10 +156,12 @@ export component ShellWindow inherits Window {
         }
     }
 
-    // Windows 11 Bloom cobalt wallpaper (matching WindOS 11 Mobile Concept)
+    // Windows 11 Bloom cobalt wallpaper with Windows 10 Mobile Start-screen parallax
     Image {
-        width: 100%;
-        height: 100%;
+        x: -parent.width * 0.06 + clamp(metro-start.parallax-x, -parent.width * 0.05, parent.width * 0.05);
+        y: -parent.height * 0.06 + clamp(metro-start.parallax-y, -parent.height * 0.05, parent.height * 0.05);
+        width: parent.width * 1.12;
+        height: parent.height * 1.12;
         source: @image-url("assets/wallpaper_bloom.svg");
         image-fit: cover;
     }
@@ -195,9 +198,12 @@ export component ShellWindow inherits Window {
             vertical-stretch: 1;
             background: transparent;
 
-            if root.active-card.is-home : MetroGrid {
-                width: 100%;
-                height: 100%;
+            metro-start := MetroGrid {
+                x: 0px;
+                y: 0px;
+                visible: root.active-card.is-home;
+                width: parent.width;
+                height: parent.height;
                 tiles: root.tiles;
                 portrait-rows: root.portrait-rows;
                 landscape-cols: root.landscape-cols;
@@ -206,6 +212,7 @@ export component ShellWindow inherits Window {
                 clock-time: root.clock-time;
                 clock-date: root.clock-date;
                 open-app-count: max(0, root.cards.length - 1);
+                live-phase: root.live-tile-phase;
                 edit-mode <=> root.tile-edit-mode;
 
                 launch-app(id) => { root.launch-app(id); }
@@ -277,8 +284,9 @@ export component ShellWindow inherits Window {
         }
     }
 
-    // All Apps Bottom Sheet Overlay (Req 7 & 8)
-    if root.all-apps-open : AllAppsSheet {
+    // All Apps Bottom Sheet Overlay (Req 7 & 8) with Metro slide-up motion
+    AllAppsSheet {
+        open: root.all-apps-open;
         width: 100%;
         height: 100%;
         apps: root.apps;
@@ -290,8 +298,9 @@ export component ShellWindow inherits Window {
         toggle-pin(id) => { root.toggle-pin-app(id); }
     }
 
-    // Recent Apps Card Switcher Overlay (Req 5, 13, 14, 16)
-    if root.recent-apps-open : RecentAppsOverlay {
+    // Recent Apps Card Switcher Overlay (Req 5, 13, 14, 16) with smooth motion
+    RecentAppsOverlay {
+        open: root.recent-apps-open;
         width: 100%;
         height: 100%;
         cards: root.cards;
@@ -306,7 +315,8 @@ export component ShellWindow inherits Window {
     }
 
     // Quick Settings Overlay (Req 18: Phone full shade; Req 19: Tablet floating top-right)
-    if root.quick-settings-open : QuickSettingsOverlay {
+    QuickSettingsOverlay {
+        open: root.quick-settings-open;
         width: 100%;
         height: 100%;
         is-tablet: root.is-tablet;

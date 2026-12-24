@@ -604,15 +604,19 @@ fn main() -> Result<(), slint::PlatformError> {
         });
     }
 
-    // Live clock & system status update timer (every 5 seconds)
+    // Live clock, system status, and Windows 10 Mobile Live Tile peek phase timer (every 5 seconds)
     let timer = Timer::default();
     {
         let ui_weak = ui.as_weak();
         let ctrl_rc = Rc::clone(&controller);
+        let phase = Rc::new(RefCell::new(0_i32));
         timer.start(TimerMode::Repeated, Duration::from_secs(5), move || {
             if let Some(ui) = ui_weak.upgrade() {
                 let mut ctrl = ctrl_rc.borrow_mut();
                 sync_clock_and_system(&ui, &mut ctrl);
+                let mut p = phase.borrow_mut();
+                *p = (*p + 1) % 3;
+                ui.set_live_tile_phase(*p);
             }
         });
     }
