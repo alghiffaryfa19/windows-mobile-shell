@@ -1,0 +1,122 @@
+import { ShellTheme, ShellIcon } from "../theme.slint";
+
+export component StatusBar inherits Rectangle {
+    in property <string> time-text: "21:50";
+    in property <int> battery-percent: 84;
+    in property <bool> is-charging: false;
+    in property <bool> wifi-active: true;
+    in property <bool> bluetooth-active: true;
+    in property <bool> is-tablet: false;
+    in property <string> active-card-title: "Start";
+
+    callback open-quick-settings();
+
+    height: 36px;
+    background: transparent;
+
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 14px;
+        alignment: space-between;
+
+        // Left: Time & active workspace indicator
+        HorizontalLayout {
+            spacing: 10px;
+            alignment: start;
+
+            Text {
+                text: root.time-text;
+                color: ShellTheme.text-primary;
+                font-size: 13px;
+                font-weight: 600;
+                vertical-alignment: center;
+            }
+
+            if root.active-card-title != "Start" : Text {
+                text: root.active-card-title;
+                color: ShellTheme.text-secondary;
+                font-size: 12px;
+                font-weight: 500;
+                vertical-alignment: center;
+            }
+        }
+
+        // Right: System status icons (on tablet, this top-right area triggers floating Quick Settings)
+        Rectangle {
+            width: right-row.preferred-width + 16px;
+            height: 28px;
+            border-radius: 14px;
+            background: qs-touch.has-hover ? #FFFFFF18 : transparent;
+
+            right-row := HorizontalLayout {
+                padding-left: 8px;
+                padding-right: 8px;
+                spacing: 8px;
+                alignment: center;
+
+                if root.wifi-active : ShellIcon {
+                    name: "wifi";
+                    icon-size: 14px;
+                    icon-color: ShellTheme.text-primary;
+                    y: (parent.height - self.height) / 2;
+                }
+
+                if root.bluetooth-active : ShellIcon {
+                    name: "bluetooth";
+                    icon-size: 13px;
+                    icon-color: ShellTheme.text-secondary;
+                    y: (parent.height - self.height) / 2;
+                }
+
+                Text {
+                    text: root.is-charging ? (root.battery-percent + "%+") : (root.battery-percent + "%");
+                    color: root.is-charging ? ShellTheme.success : ShellTheme.text-primary;
+                    font-size: 12px;
+                    font-weight: 600;
+                    vertical-alignment: center;
+                }
+
+                ShellIcon {
+                    name: "battery";
+                    icon-size: 15px;
+                    icon-color: ShellTheme.text-primary;
+                    y: (parent.height - self.height) / 2;
+                }
+            }
+
+            qs-touch := TouchArea {
+                property <length> press-y: 0px;
+                mouse-cursor: pointer;
+
+                pointer-event(event) => {
+                    if (event.kind == PointerEventKind.down) {
+                        self.press-y = self.mouse-y;
+                    } else if (event.kind == PointerEventKind.up) {
+                        if (self.mouse-y - self.press-y > 16px || (self.mouse-y - self.press-y).abs() < 12px) {
+                            root.open-quick-settings();
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // On Phone: full-width top swipe-down gesture also opens Quick Settings shade
+    if !root.is-tablet : TouchArea {
+        x: 0px;
+        y: 0px;
+        width: parent.width - 120px;
+        height: parent.height;
+        property <length> start-y: 0px;
+
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down) {
+                self.start-y = self.mouse-y;
+            } else if (event.kind == PointerEventKind.up) {
+                if (self.mouse-y - self.start-y > 18px) {
+                    root.open-quick-settings();
+                }
+            }
+        }
+    }
+}

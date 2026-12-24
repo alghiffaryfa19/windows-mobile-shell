@@ -1,0 +1,332 @@
+import { ShellTheme } from "theme.slint";
+import { TileModel, AppModel, CardModel, ToggleModel, NotificationModel } from "models.slint";
+import { StatusBar } from "components/status_bar.slint";
+import { MetroGrid } from "components/metro_grid.slint";
+import { AllAppsSheet } from "components/all_apps_sheet.slint";
+import { AppCardView } from "components/app_card.slint";
+import { RecentAppsOverlay } from "components/recent_apps.slint";
+import { QuickSettingsOverlay } from "components/quick_settings.slint";
+import { GestureBar } from "components/gesture_bar.slint";
+
+export { TileModel, AppModel, CardModel, ToggleModel, NotificationModel }
+
+export component ShellWindow inherits Window {
+    title: "Windows Mobile Shell";
+    in property <length> initial-width: 390px;
+    in property <length> initial-height: 700px;
+    in-out property <string> form-factor-mode: "auto"; // "auto" | "phone" | "tablet"
+    in-out property <string> orientation-mode: "auto"; // "auto" | "landscape" | "portrait"
+    preferred-width: root.initial-width;
+    preferred-height: root.initial-height;
+    min-width: 340px;
+    min-height: 440px;
+    background: ShellTheme.bg-deep;
+
+    // Responsive form-factor & orientation detection (Req 3 & 17)
+    // Phone: portrait default (vertical grid), adapts to landscape
+    // Tablet: landscape default (horizontal grid), adapts to portrait
+    out property <bool> is-landscape: root.orientation-mode == "landscape"
+        ? true
+        : root.orientation-mode == "portrait"
+        ? false
+        : (self.width > self.height);
+    out property <bool> is-tablet: root.form-factor-mode == "tablet"
+        ? true
+        : root.form-factor-mode == "phone"
+        ? false
+        : (max(self.width, self.height) >= 760px && min(self.width, self.height) >= 500px);
+
+    // Live system & clock state
+    in property <string> status-time: "21:50";
+    in property <string> clock-time: "5:54";
+    in property <string> clock-date: "Friday, May 3";
+    in property <int> battery-percent: 84;
+    in property <bool> is-charging: false;
+    in property <bool> wifi-active: true;
+    in property <bool> bluetooth-active: true;
+    in property <string> platform-label: "Linux Simulator";
+    in property <bool> is-native-windows: false;
+
+    // Workspace & Card models (Req 5, 9-16)
+    in property <[TileModel]> tiles;
+    in property <int> portrait-rows: 10;
+    in property <int> landscape-cols: 10;
+    in property <[AppModel]> apps;
+    in property <[CardModel]> cards;
+    in property <int> active-card-index: 0;
+    in property <CardModel> active-card: {
+        id: "home",
+        title: "Start",
+        glyph: "grid",
+        accent: #4CC2FF,
+        is-home: true,
+        killable: false,
+        summary: "Metro Live Tiles",
+        is-active: true,
+        has-custom-icon: false,
+    };
+
+    // Quick Settings models (Req 18 & 19)
+    in property <[ToggleModel]> quick-toggles;
+    in-out property <float> brightness: 0.78;
+    in-out property <float> volume: 0.62;
+    in property <bool> media-playing: false;
+    in property <string> media-title: "No media playing";
+    in property <string> media-artist: "System Media";
+    in property <[NotificationModel]> notifications;
+
+    // Overlay visibility state
+    in-out property <bool> all-apps-open: false;
+    in-out property <bool> recent-apps-open: false;
+    in-out property <bool> quick-settings-open: false;
+    in-out property <bool> tile-edit-mode: false;
+    in-out property <string> app-search-query: "";
+
+    // Callbacks wired to Rust backend
+    callback launch-app(string);
+    callback toggle-pin-app(string);
+    callback cycle-tile-size(string);
+    callback move-tile-prev(string);
+    callback move-tile-next(string);
+    callback unpin-tile(string);
+    callback search-apps(string);
+    callback focus-card(string);
+    callback kill-card(string);
+    callback return-home();
+    callback swipe-right-card();
+    callback swipe-left-card();
+    callback toggle-quick-setting(string);
+    callback brightness-changed(float);
+    callback volume-changed(float);
+    callback toggle-media-play();
+    callback clear-notifications();
+    callback dismiss-notification(string);
+    callback apply-form-factor-preset(string);
+
+    // Keyboard accessibility & testing shortcuts (R-32)
+    key-handler := FocusScope {
+        width: 100%;
+        height: 100%;
+
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                if (root.quick-settings-open) {
+                    root.quick-settings-open = false;
+                } else if (root.recent-apps-open) {
+                    root.recent-apps-open = false;
+                } else if (root.all-apps-open) {
+                    root.all-apps-open = false;
+                } else if (root.tile-edit-mode) {
+                    root.tile-edit-mode = false;
+                } else if (!root.active-card.is-home) {
+                    root.return-home();
+                }
+                return accept;
+            }
+            if (event.text == Key.F1) {
+                root.apply-form-factor-preset("phone-portrait");
+                return accept;
+            }
+            if (event.text == Key.F2) {
+                root.apply-form-factor-preset("phone-landscape");
+                return accept;
+            }
+            if (event.text == Key.F3) {
+                root.apply-form-factor-preset("tablet-landscape");
+                return accept;
+            }
+            if (event.text == Key.F4) {
+                root.apply-form-factor-preset("tablet-portrait");
+                return accept;
+            }
+            if (event.modifiers.alt && event.text == Key.RightArrow) {
+                root.swipe-right-card();
+                return accept;
+            }
+            if (event.modifiers.alt && event.text == Key.LeftArrow) {
+                root.swipe-left-card();
+                return accept;
+            }
+            if (event.modifiers.alt && event.text == Key.UpArrow) {
+                root.recent-apps-open = !root.recent-apps-open;
+                return accept;
+            }
+            return reject;
+        }
+    }
+
+    // Windows 11 Bloom cobalt wallpaper (matching WindOS 11 Mobile Concept)
+    Image {
+        width: 100%;
+        height: 100%;
+        source: @image-url("assets/wallpaper_bloom.svg");
+        image-fit: cover;
+    }
+
+    // Subtle readability vignette over wallpaper
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        background: @linear-gradient(180deg, #040B1D66 0%, #040B1D1A 45%, #040B1D80 100%);
+    }
+
+    // Main Shell Vertical Layout: Status Bar -> Active Workspace Card -> Gesture Bar
+    VerticalLayout {
+        width: 100%;
+        height: 100%;
+
+        StatusBar {
+            time-text: root.status-time;
+            battery-percent: root.battery-percent;
+            is-charging: root.is-charging;
+            wifi-active: root.wifi-active;
+            bluetooth-active: root.bluetooth-active;
+            is-tablet: root.is-tablet;
+            active-card-title: root.active-card.title;
+            open-quick-settings => {
+                root.all-apps-open = false;
+                root.recent-apps-open = false;
+                root.quick-settings-open = true;
+            }
+        }
+
+        // Workspace Area: Home Metro Grid (index 0) OR Active App Card (index >= 1)
+        Rectangle {
+            vertical-stretch: 1;
+            background: transparent;
+
+            if root.active-card.is-home : MetroGrid {
+                width: 100%;
+                height: 100%;
+                tiles: root.tiles;
+                portrait-rows: root.portrait-rows;
+                landscape-cols: root.landscape-cols;
+                is-landscape: root.is-landscape;
+                is-tablet: root.is-tablet;
+                clock-time: root.clock-time;
+                clock-date: root.clock-date;
+                open-app-count: max(0, root.cards.length - 1);
+                edit-mode <=> root.tile-edit-mode;
+
+                launch-app(id) => { root.launch-app(id); }
+                cycle-tile-size(id) => { root.cycle-tile-size(id); }
+                move-tile-prev(id) => { root.move-tile-prev(id); }
+                move-tile-next(id) => { root.move-tile-next(id); }
+                unpin-tile(id) => { root.unpin-tile(id); }
+                open-all-apps => { root.all-apps-open = true; }
+                open-recent-apps => { root.recent-apps-open = true; }
+            }
+
+            if !root.active-card.is-home : AppCardView {
+                width: 100%;
+                height: 100%;
+                card: root.active-card;
+                platform-label: root.platform-label;
+                is-native-windows: root.is-native-windows;
+                card-position: root.active-card-index + 1;
+                total-cards: root.cards.length;
+
+                return-home => { root.return-home(); }
+                open-recent => { root.recent-apps-open = true; }
+                kill-current-card(id) => { root.kill-card(id); }
+                set-form-factor-preset(p) => { root.apply-form-factor-preset(p); }
+            }
+        }
+
+        // Persistent Bottom Gesture Bar (Req 4, 11, 15, 16)
+        GestureBar {
+            is-on-home: root.active-card.is-home;
+            card-count: root.cards.length;
+            active-card-index: root.active-card-index;
+
+            swipe-up => {
+                if (root.quick-settings-open) {
+                    root.quick-settings-open = false;
+                } else if (root.recent-apps-open) {
+                    root.recent-apps-open = false;
+                } else if (root.all-apps-open) {
+                    root.all-apps-open = false;
+                } else if (!root.active-card.is-home) {
+                    // Req 15: Swipe up from non-home card returns to Start Metro grid
+                    root.return-home();
+                } else {
+                    // Req 7: Swipe up on Start grid reveals All Apps bottom sheet
+                    root.all-apps-open = true;
+                }
+            }
+
+            swipe-up-hold => {
+                // Req 16: Swipe up and hold shows all cards in Recent Apps
+                root.all-apps-open = false;
+                root.quick-settings-open = false;
+                root.recent-apps-open = true;
+            }
+
+            swipe-right => {
+                // Req 11: Swipe bottom bar right switches open workspace cards
+                root.recent-apps-open = false;
+                root.all-apps-open = false;
+                root.swipe-right-card();
+            }
+
+            swipe-left => {
+                root.recent-apps-open = false;
+                root.all-apps-open = false;
+                root.swipe-left-card();
+            }
+        }
+    }
+
+    // All Apps Bottom Sheet Overlay (Req 7 & 8)
+    if root.all-apps-open : AllAppsSheet {
+        width: 100%;
+        height: 100%;
+        apps: root.apps;
+        search-query <=> root.app-search-query;
+
+        close-sheet => { root.all-apps-open = false; }
+        search-changed(q) => { root.search-apps(q); }
+        launch-app(id) => { root.launch-app(id); }
+        toggle-pin(id) => { root.toggle-pin-app(id); }
+    }
+
+    // Recent Apps Card Switcher Overlay (Req 5, 13, 14, 16)
+    if root.recent-apps-open : RecentAppsOverlay {
+        width: 100%;
+        height: 100%;
+        cards: root.cards;
+        is-tablet: root.is-tablet;
+
+        focus-card(id) => {
+            root.focus-card(id);
+            root.recent-apps-open = false;
+        }
+        kill-card(id) => { root.kill-card(id); }
+        dismiss => { root.recent-apps-open = false; }
+    }
+
+    // Quick Settings Overlay (Req 18: Phone full shade; Req 19: Tablet floating top-right)
+    if root.quick-settings-open : QuickSettingsOverlay {
+        width: 100%;
+        height: 100%;
+        is-tablet: root.is-tablet;
+        time-text: root.clock-time;
+        date-text: root.clock-date;
+        battery-percent: root.battery-percent;
+        toggles: root.quick-toggles;
+        brightness <=> root.brightness;
+        volume <=> root.volume;
+        media-playing: root.media-playing;
+        media-title: root.media-title;
+        media-artist: root.media-artist;
+        notifications: root.notifications;
+
+        dismiss => { root.quick-settings-open = false; }
+        toggle-clicked(id) => { root.toggle-quick-setting(id); }
+        brightness-changed(v) => { root.brightness-changed(v); }
+        volume-changed(v) => { root.volume-changed(v); }
+        toggle-media-play => { root.toggle-media-play(); }
+        clear-notifications => { root.clear-notifications(); }
+        dismiss-notification(id) => { root.dismiss-notification(id); }
+    }
+}

@@ -1,0 +1,96 @@
+import { ShellTheme } from "../theme.slint";
+
+export component GestureBar inherits Rectangle {
+    in property <bool> is-on-home: true;
+    in property <int> card-count: 1;
+    in property <int> active-card-index: 0;
+
+    callback swipe-up();
+    callback swipe-up-hold();
+    callback swipe-right();
+    callback swipe-left();
+
+    property <bool> is-pressed: false;
+    property <bool> hold-triggered: false;
+    property <length> start-x: 0px;
+    property <length> start-y: 0px;
+    property <length> current-dx: 0px;
+    property <length> current-dy: 0px;
+
+    height: 44px;
+    background: transparent;
+
+    // Timer for Swipe Up & Hold gesture (Req 16: opens Recent Apps)
+    hold-timer := Timer {
+        interval: 350ms;
+        running: root.is-pressed && !root.hold-triggered && root.current-dy < -24px;
+        triggered => {
+            root.hold-triggered = true;
+            root.swipe-up-hold();
+        }
+    }
+
+    // Visual gesture pill + subtle card indicator dots
+    VerticalLayout {
+        alignment: center;
+        spacing: 5px;
+
+        // Card dots when multiple cards are open
+        if root.card-count > 1 : HorizontalLayout {
+            alignment: center;
+            spacing: 6px;
+
+            for i in root.card-count : Rectangle {
+                width: i == root.active-card-index ? 16px : 5px;
+                height: 5px;
+                border-radius: 3px;
+                background: i == root.active-card-index ? ShellTheme.accent : #FFFFFF44;
+                animate width { duration: 150ms; }
+            }
+        }
+
+        // Main gesture handle pill
+        Rectangle {
+            width: root.hold-triggered ? 156px : root.is-pressed ? 132px : 112px;
+            height: 5px;
+            x: (parent.width - self.width) / 2;
+            border-radius: ShellTheme.radius-pill;
+            background: root.hold-triggered ? ShellTheme.accent : root.is-pressed ? #FFFFFFD0 : #FFFFFF88;
+
+            animate width { duration: 120ms; }
+            animate background { duration: 120ms; }
+        }
+    }
+
+    TouchArea {
+        mouse-cursor: pointer;
+
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down) {
+                root.is-pressed = true;
+                root.hold-triggered = false;
+                root.start-x = self.mouse-x;
+                root.start-y = self.mouse-y;
+                root.current-dx = 0px;
+                root.current-dy = 0px;
+            } else if (event.kind == PointerEventKind.move && root.is-pressed) {
+                root.current-dx = self.mouse-x - root.start-x;
+                root.current-dy = self.mouse-y - root.start-y;
+            } else if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) {
+                if (!root.hold-triggered) {
+                    if (root.current-dx > 40px && root.current-dx.abs() > root.current-dy.abs()) {
+                        root.swipe-right();
+                    } else if (root.current-dx < -40px && root.current-dx.abs() > root.current-dy.abs()) {
+                        root.swipe-left();
+                    } else if (root.current-dy < -24px) {
+                        root.swipe-up();
+                    }
+                }
+                root.is-pressed = false;
+                root.hold-triggered = false;
+                root.current-dx = 0px;
+                root.current-dy = 0px;
+            }
+        }
+    }
+}

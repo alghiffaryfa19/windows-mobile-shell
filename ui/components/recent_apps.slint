@@ -1,0 +1,260 @@
+import { ShellTheme, ShellIcon } from "../theme.slint";
+import { CardModel } from "../models.slint";
+
+component RecentCardItem inherits Rectangle {
+    in property <CardModel> card;
+    in property <bool> is-tablet: false;
+
+    callback focus-card(string);
+    callback kill-card(string);
+
+    property <length> drag-offset-y: 0px;
+
+    width: root.is-tablet ? 260px : 210px;
+    height: root.is-tablet ? 320px : 340px;
+    background: transparent;
+
+    Rectangle {
+        x: 0px;
+        y: root.drag-offset-y;
+        width: parent.width;
+        height: parent.height;
+        border-radius: ShellTheme.radius-panel;
+        background: ShellTheme.surface-card;
+        border-width: root.card.is-active ? 2px : 1px;
+        border-color: root.card.is-active ? ShellTheme.accent : ShellTheme.border-strong;
+        clip: true;
+
+        animate y { duration: 150ms; easing: ease-out; }
+
+        // Tap card to focus (moves active card rightmost) or swipe up to kill (app cards only)
+        TouchArea {
+            property <length> press-y: 0px;
+            property <bool> dragging: false;
+            mouse-cursor: pointer;
+
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down) {
+                    self.press-y = self.mouse-y;
+                    self.dragging = true;
+                } else if (event.kind == PointerEventKind.move && self.dragging) {
+                    if (self.mouse-y < self.press-y) {
+                        if (root.card.killable) {
+                            root.drag-offset-y = self.mouse-y - self.press-y;
+                        } else {
+                            // Subtle resistance for non-killable Start grid card
+                            root.drag-offset-y = (self.mouse-y - self.press-y) * 0.18;
+                        }
+                    }
+                } else if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) {
+                    self.dragging = false;
+                    if (root.card.killable && root.drag-offset-y < -70px) {
+                        root.drag-offset-y = 0px;
+                        root.kill-card(root.card.id);
+                    } else if (root.drag-offset-y.abs() < 12px) {
+                        root.drag-offset-y = 0px;
+                        root.focus-card(root.card.id);
+                    } else {
+                        root.drag-offset-y = 0px;
+                    }
+                }
+            }
+        }
+
+        VerticalLayout {
+            // Card top bar
+            Rectangle {
+                height: 46px;
+                background: #0C1A38;
+
+                HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 8px;
+                    alignment: space-between;
+
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: start;
+
+                        ShellIcon {
+                            name: root.card.glyph;
+                            has-custom-icon: root.card.has-custom-icon;
+                            custom-icon: root.card.custom-icon;
+                            icon-size: 18px;
+                            icon-color: root.card.is-home ? ShellTheme.accent : ShellTheme.text-primary;
+                            y: (parent.height - self.height) / 2;
+                        }
+
+                        Text {
+                            text: root.card.title;
+                            color: ShellTheme.text-primary;
+                            font-size: 13px;
+                            font-weight: 600;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                    }
+
+                    // Only app cards can be killed (Req 13 & 14: Start grid card is non-killable)
+                    if root.card.killable : Rectangle {
+                        width: 34px;
+                        height: 34px;
+                        y: (parent.height - self.height) / 2;
+                        border-radius: 8px;
+                        background: close-card-touch.has-hover ? ShellTheme.danger : ShellTheme.danger-bg;
+
+                        ShellIcon {
+                            name: "close";
+                            icon-size: 14px;
+                            icon-color: ShellTheme.text-primary;
+                            x: (parent.width - self.width) / 2;
+                            y: (parent.height - self.height) / 2;
+                        }
+
+                        close-card-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.kill-card(root.card.id); }
+                        }
+                    }
+
+                    if !root.card.killable : Text {
+                        text: "Pinned";
+                        color: ShellTheme.accent;
+                        font-size: 11px;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            // Card preview body
+            VerticalLayout {
+                vertical-stretch: 1;
+                padding: 16px;
+                alignment: center;
+                spacing: 12px;
+
+                Rectangle {
+                    width: 56px;
+                    height: 56px;
+                    x: (parent.width - self.width) / 2;
+                    border-radius: 14px;
+                    background: root.card.accent;
+
+                    ShellIcon {
+                        name: root.card.glyph;
+                        has-custom-icon: root.card.has-custom-icon;
+                        custom-icon: root.card.custom-icon;
+                        icon-size: 32px;
+                        icon-color: ShellTheme.text-primary;
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                    }
+                }
+
+                Text {
+                    text: root.card.summary;
+                    color: ShellTheme.text-secondary;
+                    font-size: 12px;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
+                }
+
+                Text {
+                    text: root.card.killable ? "Swipe up to close" : "Main app menu";
+                    color: ShellTheme.text-muted;
+                    font-size: 11px;
+                    horizontal-alignment: center;
+                }
+            }
+        }
+    }
+}
+
+export component RecentAppsOverlay inherits Rectangle {
+    in property <[CardModel]> cards;
+    in property <bool> is-tablet: false;
+
+    callback focus-card(string);
+    callback kill-card(string);
+    callback dismiss();
+
+    background: #040917DC;
+
+    TouchArea {
+        clicked => { root.dismiss(); }
+    }
+
+    VerticalLayout {
+        padding-top: 18px;
+        padding-bottom: 18px;
+        spacing: 14px;
+
+        // Header
+        HorizontalLayout {
+            padding-left: 20px;
+            padding-right: 20px;
+            alignment: space-between;
+
+            VerticalLayout {
+                spacing: 2px;
+                Text {
+                    text: "Recent Apps";
+                    color: ShellTheme.text-primary;
+                    font-size: 18px;
+                    font-weight: 600;
+                }
+                Text {
+                    text: "Active workspace moves to the right. Swipe an app card up to close.";
+                    color: ShellTheme.text-secondary;
+                    font-size: 12px;
+                }
+            }
+
+            Rectangle {
+                width: 72px;
+                height: 36px;
+                border-radius: 10px;
+                background: done-touch.has-hover ? ShellTheme.surface-tile-hover : ShellTheme.surface-control;
+
+                Text {
+                    text: "Done";
+                    color: ShellTheme.text-primary;
+                    font-size: 13px;
+                    font-weight: 600;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+
+                done-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.dismiss(); }
+                }
+            }
+        }
+
+        // Horizontal Carousel of Cards (Start on left, open apps to the right, rightmost = frontmost)
+        Flickable {
+            vertical-stretch: 1;
+            content-width: cards-row.preferred-width;
+            content-height: self.height;
+
+            cards-row := HorizontalLayout {
+                padding-left: 20px;
+                padding-right: 20px;
+                spacing: 16px;
+                alignment: start;
+
+                for card in root.cards : VerticalLayout {
+                    alignment: center;
+                    RecentCardItem {
+                        card: card;
+                        is-tablet: root.is-tablet;
+                        focus-card(id) => { root.focus-card(id); }
+                        kill-card(id) => { root.kill-card(id); }
+                    }
+                }
+            }
+        }
+    }
+}

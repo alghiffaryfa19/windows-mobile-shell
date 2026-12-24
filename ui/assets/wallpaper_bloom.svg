@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1200" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="48%" r="72%">
+      <stop offset="0%" stop-color="#11367D"/>
+      <stop offset="45%" stop-color="#091D47"/>
+      <stop offset="100%" stop-color="#040A1A"/>
+    </radialGradient>
+    <linearGradient id="petal1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4CC2FF" stop-opacity="0.88"/>
+      <stop offset="55%" stop-color="#1A6BFF" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#0B2E78" stop-opacity="0.35"/>
+    </linearGradient>
+    <linearGradient id="petal2" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#70D6FF" stop-opacity="0.75"/>
+      <stop offset="50%" stop-color="#257AFD" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#0A235C" stop-opacity="0.3"/>
+    </linearGradient>
+    <linearGradient id="petal3" x1="20%" y1="100%" x2="80%" y2="0%">
+      <stop offset="0%" stop-color="#0A1E4D" stop-opacity="0.8"/>
+      <stop offset="55%" stop-color="#1D64E8" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#58C7FF" stop-opacity="0.82"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="52%" cy="50%" r="40%">
+      <stop offset="0%" stop-color="#3BA6FF" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#07132E" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="1200" fill="url(#bg)"/>
+  <circle cx="620" cy="580" r="460" fill="url(#glow)"/>
+  <!-- Layered Windows 11 Bloom ribbon petals -->
+  <path d="M180,760 C110,500 310,230 610,210 C890,190 1050,390 980,620 C910,850 610,940 390,880 C260,845 210,820 180,760 Z" fill="url(#petal1)"/>
+  <path d="M290,860 C230,610 410,360 690,320 C940,285 1100,490 990,710 C890,910 580,990 380,910 Z" fill="url(#petal2)"/>
+  <path d="M160,520 C240,310 510,220 740,330 C920,415 950,650 780,770 C610,890 310,810 210,680 C160,615 135,585 160,520 Z" fill="url(#petal3)"/>
+  <path d="M410,430 C540,320 780,350 860,500 C930,630 810,800 630,810 C470,820 330,670 360,530 C370,480 385,450 410,430 Z" fill="#0B245C" fill-opacity="0.55"/>
+</svg>

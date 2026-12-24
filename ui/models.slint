@@ -1,0 +1,61 @@
+export struct TileModel {
+    app-id: string,
+    title: string,
+    subtitle: string,
+    glyph: string,
+    accent: color,
+    size: string, // "small" | "medium" | "wide"
+    is-live: bool,
+    // 2D Metro Grid coordinates computed by Rust bin-packer (MetroUI v4 / Lumia layout)
+    // Portrait: 4-column vertical grid
+    p-col: int,
+    p-row: int,
+    // Landscape: 4-row horizontal grid
+    l-col: int,
+    l-row: int,
+    span-w: int,
+    span-h: int,
+    has-custom-icon: bool,
+    custom-icon: image,
+}
+
+export struct AppModel {
+    id: string,
+    name: string,
+    category: string,
+    glyph: string,
+    accent: color,
+    pinned: bool,
+    live-summary: string,
+    has-custom-icon: bool,
+    custom-icon: image,
+}
+
+export struct CardModel {
+    id: string,
+    title: string,
+    glyph: string,
+    accent: color,
+    is-home: bool,
+    killable: bool,
+    summary: string,
+    is-active: bool,
+    has-custom-icon: bool,
+    custom-icon: image,
+}
+
+export struct ToggleModel {
+    id: string,
+    label: string,
+    glyph: string,
+    active: bool,
+    has-chevron: bool,
+}
+
+export struct NotificationModel {
+    id: string,
+    app-name: string,
+    title: string,
+    body: string,
+    time-label: string,
+}

@@ -1,0 +1,116 @@
+export global ShellTheme {
+    // Windows 11 Bloom deep navy palette derived from WindOS 11 Mobile Concept
+    out property <color> bg-deep: #060D21;
+    out property <color> bg-mid: #0C1E46;
+    out property <color> bg-bloom: #143678;
+
+    // Translucent Fluent surfaces (over Bloom wallpaper)
+    out property <color> surface-tile: #142852B8;
+    out property <color> surface-tile-hover: #1E3A73D9;
+    out property <color> surface-panel: #0B1734EB;
+    out property <color> surface-card: #102044F2;
+    out property <color> surface-control: #1B305BD9;
+    out property <color> surface-input: #0B1630E6;
+
+    // Borders
+    out property <color> border-subtle: #FFFFFF28;
+    out property <color> border-strong: #FFFFFF4A;
+
+    // Primary Windows 11 Fluent Sky-Blue accent (active states & focus)
+    out property <color> accent: #4CC2FF;
+    out property <color> accent-hover: #6CD0FF;
+    out property <color> on-accent: #071226;
+
+    // Text hierarchy (WCAG AA compliant on dark navy)
+    out property <color> text-primary: #F4F8FF;
+    out property <color> text-secondary: #C1D2EE;
+    out property <color> text-muted: #8FA7CF;
+
+    // Semantic
+    out property <color> danger: #F25C66;
+    out property <color> danger-bg: #F25C6630;
+    out property <color> success: #4CD98B;
+
+    // Radii
+    out property <length> radius-tile: 8px;
+    out property <length> radius-panel: 18px;
+    out property <length> radius-control: 10px;
+    out property <length> radius-pill: 999px;
+}
+
+export component ShellIcon inherits Rectangle {
+    in property <string> name: "app";
+    in property <color> icon-color: ShellTheme.text-primary;
+    in property <length> icon-size: 24px;
+    in property <image> custom-icon;
+    in property <bool> has-custom-icon: false;
+
+    property <bool> is-colored-app:
+        root.name == "clock" || root.name == "weather" || root.name == "browser" ||
+        root.name == "folder" || root.name == "settings" || root.name == "store" ||
+        root.name == "mail" || root.name == "calendar" || root.name == "camera" ||
+        root.name == "calc" || root.name == "photos" || root.name == "terminal" ||
+        root.name == "notes" || root.name == "phone" || root.name == "music" ||
+        root.name == "app";
+
+    width: root.icon-size;
+    height: root.icon-size;
+    background: transparent;
+
+    if root.has-custom-icon : Image {
+        width: 100%;
+        height: 100%;
+        source: root.custom-icon;
+        image-fit: contain;
+    }
+
+    if !root.has-custom-icon && root.is-colored-app : Image {
+        width: 100%;
+        height: 100%;
+        image-fit: contain;
+        source: root.name == "clock" ? @image-url("icons/clock.svg")
+            : root.name == "weather" ? @image-url("icons/weather.svg")
+            : root.name == "browser" ? @image-url("icons/browser.svg")
+            : root.name == "folder" ? @image-url("icons/folder.svg")
+            : root.name == "settings" ? @image-url("icons/settings.svg")
+            : root.name == "store" ? @image-url("icons/store.svg")
+            : root.name == "mail" ? @image-url("icons/mail.svg")
+            : root.name == "calendar" ? @image-url("icons/calendar.svg")
+            : root.name == "camera" ? @image-url("icons/camera.svg")
+            : root.name == "calc" ? @image-url("icons/calc.svg")
+            : root.name == "photos" ? @image-url("icons/photos.svg")
+            : root.name == "terminal" ? @image-url("icons/terminal.svg")
+            : root.name == "notes" ? @image-url("icons/notes.svg")
+            : root.name == "phone" ? @image-url("icons/phone.svg")
+            : root.name == "music" ? @image-url("icons/music.svg")
+            : @image-url("icons/app.svg");
+    }
+
+    if !root.has-custom-icon && !root.is-colored-app : Image {
+        width: 100%;
+        height: 100%;
+        image-fit: contain;
+        colorize: root.icon-color;
+        source: root.name == "wifi" ? @image-url("icons/wifi.svg")
+            : root.name == "bluetooth" ? @image-url("icons/bluetooth.svg")
+            : root.name == "airplane" ? @image-url("icons/airplane.svg")
+            : root.name == "battery" ? @image-url("icons/battery.svg")
+            : root.name == "moon" ? @image-url("icons/moon.svg")
+            : root.name == "accessibility" ? @image-url("icons/accessibility.svg")
+            : root.name == "share" ? @image-url("icons/share.svg")
+            : root.name == "flashlight" ? @image-url("icons/flashlight.svg")
+            : root.name == "hotspot" ? @image-url("icons/hotspot.svg")
+            : root.name == "grid" ? @image-url("icons/grid.svg")
+            : root.name == "close" ? @image-url("icons/close.svg")
+            : root.name == "pin" ? @image-url("icons/pin.svg")
+            : root.name == "search" ? @image-url("icons/search.svg")
+            : root.name == "chevron-up" ? @image-url("icons/chevron-up.svg")
+            : root.name == "edit" ? @image-url("icons/edit.svg")
+            : root.name == "resize" ? @image-url("icons/resize.svg")
+            : root.name == "play" ? @image-url("icons/play.svg")
+            : root.name == "pause" ? @image-url("icons/pause.svg")
+            : root.name == "sun" ? @image-url("icons/sun.svg")
+            : root.name == "volume" ? @image-url("icons/volume.svg")
+            : @image-url("icons/grid.svg");
+    }
+}

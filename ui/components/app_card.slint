@@ -1,0 +1,320 @@
+import { ShellTheme, ShellIcon } from "../theme.slint";
+import { CardModel } from "../models.slint";
+
+export component AppCardView inherits Rectangle {
+    in property <CardModel> card;
+    in property <string> platform-label: "Linux Simulator";
+    in property <bool> is-native-windows: false;
+    in property <int> card-position: 1;
+    in property <int> total-cards: 2;
+
+    // Interactive simulator state for Settings / Calculator cards
+    in-out property <string> calc-display: "0";
+    in-out property <int> calc-acc: 0;
+    in-out property <string> calc-op: "";
+
+    callback return-home();
+    callback open-recent();
+    callback kill-current-card(string);
+    callback set-form-factor-preset(string);
+
+    background: transparent;
+
+    Rectangle {
+        x: 12px;
+        y: 4px;
+        width: parent.width - 24px;
+        height: parent.height - 10px;
+        border-radius: ShellTheme.radius-panel;
+        background: ShellTheme.surface-card;
+        border-width: 1px;
+        border-color: ShellTheme.border-strong;
+        clip: true;
+
+        VerticalLayout {
+            // Card Header Bar
+            Rectangle {
+                height: 52px;
+                background: #0C1A38;
+
+                HorizontalLayout {
+                    padding-left: 14px;
+                    padding-right: 12px;
+                    alignment: space-between;
+
+                    HorizontalLayout {
+                        spacing: 10px;
+                        alignment: start;
+
+                        Rectangle {
+                            width: 32px;
+                            height: 32px;
+                            y: (parent.height - self.height) / 2;
+                            border-radius: 8px;
+                            background: root.card.accent;
+
+                            ShellIcon {
+                                name: root.card.glyph;
+                                has-custom-icon: root.card.has-custom-icon;
+                                custom-icon: root.card.custom-icon;
+                                icon-size: 20px;
+                                icon-color: ShellTheme.text-primary;
+                                x: (parent.width - self.width) / 2;
+                                y: (parent.height - self.height) / 2;
+                            }
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+                            Text {
+                                text: root.card.title;
+                                color: ShellTheme.text-primary;
+                                font-size: 15px;
+                                font-weight: 600;
+                            }
+                            Text {
+                                text: "Card " + root.card-position + " of " + root.total-cards + " · " + root.platform-label;
+                                color: ShellTheme.text-secondary;
+                                font-size: 11px;
+                            }
+                        }
+                    }
+
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: end;
+
+                        Rectangle {
+                            width: 68px;
+                            height: 34px;
+                            y: (parent.height - self.height) / 2;
+                            border-radius: 8px;
+                            background: home-btn.has-hover ? ShellTheme.surface-tile-hover : ShellTheme.surface-control;
+
+                            Text {
+                                text: "Start";
+                                color: ShellTheme.text-primary;
+                                font-size: 12px;
+                                font-weight: 600;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+
+                            home-btn := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.return-home(); }
+                            }
+                        }
+
+                        Rectangle {
+                            width: 36px;
+                            height: 34px;
+                            y: (parent.height - self.height) / 2;
+                            border-radius: 8px;
+                            background: kill-btn.has-hover ? ShellTheme.danger : ShellTheme.danger-bg;
+
+                            ShellIcon {
+                                name: "close";
+                                icon-size: 15px;
+                                icon-color: ShellTheme.text-primary;
+                                x: (parent.width - self.width) / 2;
+                                y: (parent.height - self.height) / 2;
+                            }
+
+                            kill-btn := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.kill-current-card(root.card.id); }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Card Content Surface
+            Rectangle {
+                vertical-stretch: 1;
+                background: transparent;
+
+                // Interactive Settings App Card (lets user test Phone/Tablet & Portrait/Landscape presets!)
+                if root.card.id == "settings" : VerticalLayout {
+                    padding: 20px;
+                    spacing: 16px;
+                    alignment: start;
+
+                    Text {
+                        text: "Display & Form Factor";
+                        color: ShellTheme.text-primary;
+                        font-size: 18px;
+                        font-weight: 600;
+                    }
+
+                    Text {
+                        text: "Switch window dimensions to verify responsive Phone and Tablet layouts.";
+                        color: ShellTheme.text-secondary;
+                        font-size: 13px;
+                        wrap: word-wrap;
+                    }
+
+                    HorizontalLayout {
+                        spacing: 10px;
+
+                        for preset in [
+                            { id: "phone-portrait", label: "Phone Portrait" },
+                            { id: "phone-landscape", label: "Phone Landscape" },
+                        ] : Rectangle {
+                            height: 46px;
+                            horizontal-stretch: 1;
+                            border-radius: 10px;
+                            background: p-touch.has-hover ? ShellTheme.accent : ShellTheme.surface-control;
+                            border-width: 1px;
+                            border-color: ShellTheme.border-subtle;
+
+                            Text {
+                                text: preset.label;
+                                color: p-touch.has-hover ? ShellTheme.on-accent : ShellTheme.text-primary;
+                                font-size: 13px;
+                                font-weight: 600;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+
+                            p-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.set-form-factor-preset(preset.id); }
+                            }
+                        }
+                    }
+
+                    HorizontalLayout {
+                        spacing: 10px;
+
+                        for preset in [
+                            { id: "tablet-landscape", label: "Tablet Landscape" },
+                            { id: "tablet-portrait", label: "Tablet Portrait" },
+                        ] : Rectangle {
+                            height: 46px;
+                            horizontal-stretch: 1;
+                            border-radius: 10px;
+                            background: t-touch.has-hover ? ShellTheme.accent : ShellTheme.surface-control;
+                            border-width: 1px;
+                            border-color: ShellTheme.border-subtle;
+
+                            Text {
+                                text: preset.label;
+                                color: t-touch.has-hover ? ShellTheme.on-accent : ShellTheme.text-primary;
+                                font-size: 13px;
+                                font-weight: 600;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+
+                            t-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.set-form-factor-preset(preset.id); }
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        height: 1px;
+                        background: ShellTheme.border-subtle;
+                    }
+
+                    VerticalLayout {
+                        spacing: 6px;
+                        Text {
+                            text: "Gesture Controls";
+                            color: ShellTheme.text-primary;
+                            font-size: 15px;
+                            font-weight: 600;
+                        }
+                        Text {
+                            text: "Swipe bottom bar right: switch between open cards";
+                            color: ShellTheme.text-secondary;
+                            font-size: 12px;
+                        }
+                        Text {
+                            text: "Swipe up from app card: return to Start Metro grid";
+                            color: ShellTheme.text-secondary;
+                            font-size: 12px;
+                        }
+                        Text {
+                            text: "Swipe up and hold: open Recent Apps overview";
+                            color: ShellTheme.text-secondary;
+                            font-size: 12px;
+                        }
+                    }
+                }
+
+                // Generic App Card Surface (Native Windows host status or Simulator workspace)
+                if root.card.id != "settings" : VerticalLayout {
+                    padding: 24px;
+                    alignment: center;
+                    spacing: 14px;
+
+                    Rectangle {
+                        width: 68px;
+                        height: 68px;
+                        x: (parent.width - self.width) / 2;
+                        border-radius: 16px;
+                        background: root.card.accent;
+
+                        ShellIcon {
+                            name: root.card.glyph;
+                            has-custom-icon: root.card.has-custom-icon;
+                            custom-icon: root.card.custom-icon;
+                            icon-size: 38px;
+                            icon-color: ShellTheme.text-primary;
+                            x: (parent.width - self.width) / 2;
+                            y: (parent.height - self.height) / 2;
+                        }
+                    }
+
+                    Text {
+                        text: root.card.title;
+                        color: ShellTheme.text-primary;
+                        font-size: 22px;
+                        font-weight: 600;
+                        horizontal-alignment: center;
+                    }
+
+                    Text {
+                        text: root.is-native-windows
+                            ? "Running as native Windows 11 ARM64 app window. Swipe up to return to Start, or swipe up and hold for Recent Apps."
+                            : root.card.summary + ". Active workspace card in simulator mode. Swipe bottom bar right to switch cards, or swipe up to return to Start.";
+                        color: ShellTheme.text-secondary;
+                        font-size: 13px;
+                        horizontal-alignment: center;
+                        wrap: word-wrap;
+                    }
+
+                    HorizontalLayout {
+                        alignment: center;
+                        spacing: 10px;
+
+                        Rectangle {
+                            width: 148px;
+                            height: 44px;
+                            border-radius: 10px;
+                            background: rec-touch.has-hover ? ShellTheme.accent-hover : ShellTheme.accent;
+
+                            Text {
+                                text: "Recent Apps";
+                                color: ShellTheme.on-accent;
+                                font-size: 13px;
+                                font-weight: 600;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+
+                            rec-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.open-recent(); }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
