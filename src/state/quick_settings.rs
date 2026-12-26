@@ -73,11 +73,11 @@ impl QuickSettingsState {
                     has_chevron: false,
                 },
                 QuickToggle {
-                    id: "accessibility".into(),
-                    label: "Accessibility".into(),
-                    glyph: "accessibility".into(),
+                    id: "rotate".into(),
+                    label: "Rotate".into(),
+                    glyph: "resize".into(),
                     active: false,
-                    has_chevron: true,
+                    has_chevron: false,
                 },
                 QuickToggle {
                     id: "nearby".into(),
@@ -87,9 +87,9 @@ impl QuickSettingsState {
                     has_chevron: false,
                 },
                 QuickToggle {
-                    id: "flashlight".into(),
-                    label: "Flashlight".into(),
-                    glyph: "flashlight".into(),
+                    id: "lock".into(),
+                    label: "Lock screen".into(),
+                    glyph: "moon".into(),
                     active: false,
                     has_chevron: false,
                 },

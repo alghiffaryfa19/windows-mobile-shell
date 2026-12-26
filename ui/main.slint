@@ -46,6 +46,11 @@ export component ShellWindow inherits Window {
     in property <bool> bluetooth-active: true;
     in property <string> platform-label: "Linux Simulator";
     in property <bool> is-native-windows: false;
+    in property <bool> has-system-wallpaper: false;
+    in property <image> system-wallpaper;
+    in-out property <float> tile-opacity: 0.76;
+    in-out property <bool> open-apps-fullscreen: true;
+    in-out property <bool> start-with-windows: false;
 
     // Workspace & Card models (Req 5, 9-16)
     in property <[TileModel]> tiles;
@@ -103,6 +108,11 @@ export component ShellWindow inherits Window {
     callback clear-notifications();
     callback dismiss-notification(string);
     callback apply-form-factor-preset(string);
+    callback tile-opacity-changed(float);
+    callback toggle-open-apps-fullscreen();
+    callback toggle-start-with-windows();
+    callback rotate-screen();
+    callback lock-device();
 
     // Keyboard accessibility & testing shortcuts (R-32)
     key-handler := FocusScope {
@@ -156,13 +166,13 @@ export component ShellWindow inherits Window {
         }
     }
 
-    // Windows 11 Bloom cobalt wallpaper with Windows 10 Mobile Start-screen parallax
+    // Windows 11 Wallpaper (native TranscodedWallpaper on Windows, Bloom SVG fallback on Linux)
     Image {
         x: -parent.width * 0.06 + clamp(metro-start.parallax-x, -parent.width * 0.05, parent.width * 0.05);
         y: -parent.height * 0.06 + clamp(metro-start.parallax-y, -parent.height * 0.05, parent.height * 0.05);
         width: parent.width * 1.12;
         height: parent.height * 1.12;
-        source: @image-url("assets/wallpaper_bloom.svg");
+        source: root.has-system-wallpaper ? root.system-wallpaper : @image-url("assets/wallpaper_bloom.svg");
         image-fit: cover;
     }
 
@@ -213,6 +223,7 @@ export component ShellWindow inherits Window {
                 clock-date: root.clock-date;
                 open-app-count: max(0, root.cards.length - 1);
                 live-phase: root.live-tile-phase;
+                tile-opacity: root.tile-opacity;
                 edit-mode <=> root.tile-edit-mode;
 
                 launch-app(id) => { root.launch-app(id); }
@@ -232,11 +243,19 @@ export component ShellWindow inherits Window {
                 is-native-windows: root.is-native-windows;
                 card-position: root.active-card-index + 1;
                 total-cards: root.cards.length;
+                tile-opacity <=> root.tile-opacity;
+                open-apps-fullscreen <=> root.open-apps-fullscreen;
+                start-with-windows <=> root.start-with-windows;
 
                 return-home => { root.return-home(); }
                 open-recent => { root.recent-apps-open = true; }
                 kill-current-card(id) => { root.kill-card(id); }
                 set-form-factor-preset(p) => { root.apply-form-factor-preset(p); }
+                tile-opacity-changed(v) => { root.tile-opacity-changed(v); }
+                toggle-open-apps-fullscreen => { root.toggle-open-apps-fullscreen(); }
+                toggle-start-with-windows => { root.toggle-start-with-windows(); }
+                rotate-screen => { root.rotate-screen(); }
+                lock-device => { root.lock-device(); }
             }
         }
 

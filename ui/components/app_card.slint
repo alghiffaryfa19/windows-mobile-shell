@@ -1,3 +1,4 @@
+import { Slider } from "std-widgets.slint";
 import { ShellTheme, ShellIcon } from "../theme.slint";
 import { CardModel } from "../models.slint";
 
@@ -8,15 +9,19 @@ export component AppCardView inherits Rectangle {
     in property <int> card-position: 1;
     in property <int> total-cards: 2;
 
-    // Interactive simulator state for Settings / Calculator cards
-    in-out property <string> calc-display: "0";
-    in-out property <int> calc-acc: 0;
-    in-out property <string> calc-op: "";
+    in-out property <float> tile-opacity: 0.76;
+    in-out property <bool> open-apps-fullscreen: true;
+    in-out property <bool> start-with-windows: false;
 
     callback return-home();
     callback open-recent();
     callback kill-current-card(string);
     callback set-form-factor-preset(string);
+    callback tile-opacity-changed(float);
+    callback toggle-open-apps-fullscreen();
+    callback toggle-start-with-windows();
+    callback rotate-screen();
+    callback lock-device();
 
     background: transparent;
 
@@ -135,113 +140,222 @@ export component AppCardView inherits Rectangle {
                 vertical-stretch: 1;
                 background: transparent;
 
-                // Interactive Settings App Card (lets user test Phone/Tablet & Portrait/Landscape presets!)
-                if root.card.id == "settings" : VerticalLayout {
-                    padding: 20px;
-                    spacing: 16px;
-                    alignment: start;
+                // Interactive Settings App Card (Start appearance, Shell behavior, Display & Form Factor)
+                if root.card.id == "settings" : Flickable {
+                    content-height: settings-col.preferred-height;
 
-                    Text {
-                        text: "Display & Form Factor";
-                        color: ShellTheme.text-primary;
-                        font-size: 18px;
-                        font-weight: 600;
-                    }
+                    settings-col := VerticalLayout {
+                        padding: 20px;
+                        spacing: 14px;
+                        alignment: start;
 
-                    Text {
-                        text: "Switch window dimensions to verify responsive Phone and Tablet layouts.";
-                        color: ShellTheme.text-secondary;
-                        font-size: 13px;
-                        wrap: word-wrap;
-                    }
-
-                    HorizontalLayout {
-                        spacing: 10px;
-
-                        for preset in [
-                            { id: "phone-portrait", label: "Phone Portrait" },
-                            { id: "phone-landscape", label: "Phone Landscape" },
-                        ] : Rectangle {
-                            height: 46px;
-                            horizontal-stretch: 1;
-                            border-radius: 10px;
-                            background: p-touch.has-hover ? ShellTheme.accent : ShellTheme.surface-control;
-                            border-width: 1px;
-                            border-color: ShellTheme.border-subtle;
-
-                            Text {
-                                text: preset.label;
-                                color: p-touch.has-hover ? ShellTheme.on-accent : ShellTheme.text-primary;
-                                font-size: 13px;
-                                font-weight: 600;
-                                horizontal-alignment: center;
-                                vertical-alignment: center;
-                            }
-
-                            p-touch := TouchArea {
-                                mouse-cursor: pointer;
-                                clicked => { root.set-form-factor-preset(preset.id); }
-                            }
-                        }
-                    }
-
-                    HorizontalLayout {
-                        spacing: 10px;
-
-                        for preset in [
-                            { id: "tablet-landscape", label: "Tablet Landscape" },
-                            { id: "tablet-portrait", label: "Tablet Portrait" },
-                        ] : Rectangle {
-                            height: 46px;
-                            horizontal-stretch: 1;
-                            border-radius: 10px;
-                            background: t-touch.has-hover ? ShellTheme.accent : ShellTheme.surface-control;
-                            border-width: 1px;
-                            border-color: ShellTheme.border-subtle;
-
-                            Text {
-                                text: preset.label;
-                                color: t-touch.has-hover ? ShellTheme.on-accent : ShellTheme.text-primary;
-                                font-size: 13px;
-                                font-weight: 600;
-                                horizontal-alignment: center;
-                                vertical-alignment: center;
-                            }
-
-                            t-touch := TouchArea {
-                                mouse-cursor: pointer;
-                                clicked => { root.set-form-factor-preset(preset.id); }
-                            }
-                        }
-                    }
-
-                    Rectangle {
-                        height: 1px;
-                        background: ShellTheme.border-subtle;
-                    }
-
-                    VerticalLayout {
-                        spacing: 6px;
                         Text {
-                            text: "Gesture Controls";
+                            text: "Start & Personalization";
                             color: ShellTheme.text-primary;
-                            font-size: 15px;
+                            font-size: 17px;
                             font-weight: 600;
                         }
-                        Text {
-                            text: "Swipe bottom bar right: switch between open cards";
-                            color: ShellTheme.text-secondary;
-                            font-size: 12px;
+
+                        HorizontalLayout {
+                            spacing: 10px;
+                            Text {
+                                text: "Tile opacity";
+                                color: ShellTheme.text-secondary;
+                                font-size: 13px;
+                                width: 92px;
+                                vertical-alignment: center;
+                            }
+                            Slider {
+                                horizontal-stretch: 1;
+                                minimum: 25;
+                                maximum: 100;
+                                value: root.tile-opacity * 100;
+                                changed(v) => {
+                                    root.tile-opacity = v / 100;
+                                    root.tile-opacity-changed(root.tile-opacity);
+                                }
+                            }
+                            Text {
+                                text: Math.round(root.tile-opacity * 100) + "%";
+                                color: ShellTheme.text-primary;
+                                font-size: 12px;
+                                font-weight: 600;
+                                width: 38px;
+                                vertical-alignment: center;
+                                horizontal-alignment: right;
+                            }
                         }
-                        Text {
-                            text: "Swipe up from app card: return to Start Metro grid";
-                            color: ShellTheme.text-secondary;
-                            font-size: 12px;
+
+                        HorizontalLayout {
+                            spacing: 10px;
+
+                            Rectangle {
+                                height: 44px;
+                                horizontal-stretch: 1;
+                                border-radius: 10px;
+                                background: root.open-apps-fullscreen ? ShellTheme.accent : ShellTheme.surface-control;
+                                border-width: 1px;
+                                border-color: root.open-apps-fullscreen ? ShellTheme.accent : ShellTheme.border-subtle;
+
+                                Text {
+                                    text: root.open-apps-fullscreen ? "Open apps full screen: On" : "Open apps full screen: Off";
+                                    color: root.open-apps-fullscreen ? ShellTheme.on-accent : ShellTheme.text-primary;
+                                    font-size: 12px;
+                                    font-weight: 600;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+
+                                fs-touch := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { root.toggle-open-apps-fullscreen(); }
+                                }
+                            }
+
+                            Rectangle {
+                                height: 44px;
+                                horizontal-stretch: 1;
+                                border-radius: 10px;
+                                background: root.start-with-windows ? ShellTheme.accent : ShellTheme.surface-control;
+                                border-width: 1px;
+                                border-color: root.start-with-windows ? ShellTheme.accent : ShellTheme.border-subtle;
+
+                                Text {
+                                    text: root.start-with-windows ? "Start with Windows: On" : "Start with Windows: Off";
+                                    color: root.start-with-windows ? ShellTheme.on-accent : ShellTheme.text-primary;
+                                    font-size: 12px;
+                                    font-weight: 600;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+
+                                autostart-touch := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { root.toggle-start-with-windows(); }
+                                }
+                            }
                         }
+
+                        HorizontalLayout {
+                            spacing: 10px;
+
+                            Rectangle {
+                                height: 44px;
+                                horizontal-stretch: 1;
+                                border-radius: 10px;
+                                background: rot-touch.has-hover ? ShellTheme.surface-tile-hover : ShellTheme.surface-control;
+                                border-width: 1px;
+                                border-color: ShellTheme.border-subtle;
+
+                                Text {
+                                    text: "Rotate screen";
+                                    color: ShellTheme.text-primary;
+                                    font-size: 13px;
+                                    font-weight: 600;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+
+                                rot-touch := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { root.rotate-screen(); }
+                                }
+                            }
+
+                            Rectangle {
+                                height: 44px;
+                                horizontal-stretch: 1;
+                                border-radius: 10px;
+                                background: lock-touch.has-hover ? ShellTheme.surface-tile-hover : ShellTheme.surface-control;
+                                border-width: 1px;
+                                border-color: ShellTheme.border-subtle;
+
+                                Text {
+                                    text: "Lock device";
+                                    color: ShellTheme.text-primary;
+                                    font-size: 13px;
+                                    font-weight: 600;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+
+                                lock-touch := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { root.lock-device(); }
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            height: 1px;
+                            background: ShellTheme.border-subtle;
+                        }
+
                         Text {
-                            text: "Swipe up and hold: open Recent Apps overview";
-                            color: ShellTheme.text-secondary;
-                            font-size: 12px;
+                            text: "Display & Form Factor Presets";
+                            color: ShellTheme.text-primary;
+                            font-size: 16px;
+                            font-weight: 600;
+                        }
+
+                        HorizontalLayout {
+                            spacing: 10px;
+
+                            for preset in [
+                                { id: "phone-portrait", label: "Phone Portrait" },
+                                { id: "phone-landscape", label: "Phone Landscape" },
+                            ] : Rectangle {
+                                height: 44px;
+                                horizontal-stretch: 1;
+                                border-radius: 10px;
+                                background: p-touch.has-hover ? ShellTheme.accent : ShellTheme.surface-control;
+                                border-width: 1px;
+                                border-color: ShellTheme.border-subtle;
+
+                                Text {
+                                    text: preset.label;
+                                    color: p-touch.has-hover ? ShellTheme.on-accent : ShellTheme.text-primary;
+                                    font-size: 12px;
+                                    font-weight: 600;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+
+                                p-touch := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { root.set-form-factor-preset(preset.id); }
+                                }
+                            }
+                        }
+
+                        HorizontalLayout {
+                            spacing: 10px;
+
+                            for preset in [
+                                { id: "tablet-landscape", label: "Tablet Landscape" },
+                                { id: "tablet-portrait", label: "Tablet Portrait" },
+                            ] : Rectangle {
+                                height: 44px;
+                                horizontal-stretch: 1;
+                                border-radius: 10px;
+                                background: t-touch.has-hover ? ShellTheme.accent : ShellTheme.surface-control;
+                                border-width: 1px;
+                                border-color: ShellTheme.border-subtle;
+
+                                Text {
+                                    text: preset.label;
+                                    color: t-touch.has-hover ? ShellTheme.on-accent : ShellTheme.text-primary;
+                                    font-size: 12px;
+                                    font-weight: 600;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+
+                                t-touch := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { root.set-form-factor-preset(preset.id); }
+                                }
+                            }
                         }
                     }
                 }

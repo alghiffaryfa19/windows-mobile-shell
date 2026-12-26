@@ -170,7 +170,7 @@ impl PlatformBackend for SimulatorBackend {
         Self::builtin_catalog()
     }
 
-    fn launch_app(&mut self, app: &AppInfo) -> Option<u32> {
+    fn launch_app(&mut self, app: &AppInfo, _open_fullscreen: bool) -> Option<u32> {
         if let Some(&pid) = self.running.get(&app.id) {
             return Some(pid);
         }
@@ -180,7 +180,7 @@ impl PlatformBackend for SimulatorBackend {
         Some(pid)
     }
 
-    fn focus_app(&mut self, _app_id: &str, _pid: Option<u32>) {
+    fn focus_app(&mut self, _app_id: &str, _pid: Option<u32>, _open_fullscreen: bool) {
         // Handled visually inside the shell card stack in simulator mode.
     }
 
@@ -196,6 +196,7 @@ impl PlatformBackend for SimulatorBackend {
         SystemStatus {
             battery_percent: 84,
             is_charging: false,
+            wifi_connected: None,
             platform_label: "Linux Simulator".into(),
             is_native_windows: false,
         }

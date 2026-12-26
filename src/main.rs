@@ -26,6 +26,8 @@ struct ShellController {
     workspace: WorkspaceManager,
     tiles: TileGridManager,
     quick_settings: QuickSettingsState,
+    open_apps_fullscreen: bool,
+    start_with_windows: bool,
 }
 
 impl ShellController {
@@ -43,6 +45,10 @@ impl ShellController {
         if let Some(vol) = backend.get_master_volume() {
             quick_settings.volume = vol;
         }
+        if let Some(bright) = backend.get_brightness() {
+            quick_settings.brightness = bright;
+        }
+        let start_with_windows = backend.is_start_with_windows();
         Self {
             backend,
             all_apps,
@@ -51,6 +57,8 @@ impl ShellController {
             workspace: WorkspaceManager::new(),
             tiles,
             quick_settings,
+            open_apps_fullscreen: true,
+            start_with_windows,
         }
     }
 
@@ -239,6 +247,9 @@ fn sync_clock_and_system(ui: &ShellWindow, ctrl: &mut ShellController) {
     let sys = ctrl.backend.system_status();
     ui.set_battery_percent(sys.battery_percent as i32);
     ui.set_is_charging(sys.is_charging);
+    if let Some(wifi) = sys.wifi_connected {
+        ui.set_wifi_active(wifi);
+    }
     ui.set_platform_label(SharedString::from(sys.platform_label.as_str()));
     ui.set_is_native_windows(sys.is_native_windows);
 
@@ -334,9 +345,16 @@ fn main() -> Result<(), slint::PlatformError> {
         });
     }
 
-    // Initial full state sync
+    // Initial full state sync (including native Windows wallpaper & shell preferences)
     {
         let mut ctrl = controller.borrow_mut();
+        if let Some(wp) = ctrl.backend.load_system_wallpaper() {
+            ui.set_system_wallpaper(wp);
+            ui.set_has_system_wallpaper(true);
+        }
+        let _ = ctrl.backend.system_accent_color();
+        ui.set_open_apps_fullscreen(ctrl.open_apps_fullscreen);
+        ui.set_start_with_windows(ctrl.start_with_windows);
         sync_clock_and_system(&ui, &mut ctrl);
         sync_apps(&ui, &ctrl);
         sync_cards(&ui, &ctrl);
@@ -351,9 +369,10 @@ fn main() -> Result<(), slint::PlatformError> {
             let mut ctrl = ctrl_rc.borrow_mut();
             let app_opt = ctrl.all_apps.iter().find(|a| a.id == app_id.as_str()).cloned();
             if let Some(app) = app_opt {
-                let pid = ctrl.backend.launch_app(&app);
+                let fs = ctrl.open_apps_fullscreen;
+                let pid = ctrl.backend.launch_app(&app, fs);
                 ctrl.workspace.open_or_focus_app(&app, pid);
-                ctrl.backend.focus_app(&app.id, pid);
+                ctrl.backend.focus_app(&app.id, pid, fs);
                 if let Some(ui) = ui_weak.upgrade() {
                     sync_cards(&ui, &ctrl);
                 }
@@ -457,8 +476,9 @@ fn main() -> Result<(), slint::PlatformError> {
             let mut ctrl = ctrl_rc.borrow_mut();
             if ctrl.workspace.focus_card(card_id.as_str()) {
                 let active = ctrl.workspace.active_card().clone();
+                let fs = ctrl.open_apps_fullscreen;
                 if !active.is_home {
-                    ctrl.backend.focus_app(&active.id, active.pid);
+                    ctrl.backend.focus_app(&active.id, active.pid, fs);
                 }
                 if let Some(ui) = ui_weak.upgrade() {
                     sync_cards(&ui, &ctrl);
@@ -499,8 +519,9 @@ fn main() -> Result<(), slint::PlatformError> {
         ui.on_swipe_right_card(move || {
             let mut ctrl = ctrl_rc.borrow_mut();
             let card = ctrl.workspace.swipe_right_switch().clone();
+            let fs = ctrl.open_apps_fullscreen;
             if !card.is_home {
-                ctrl.backend.focus_app(&card.id, card.pid);
+                ctrl.backend.focus_app(&card.id, card.pid, fs);
             }
             if let Some(ui) = ui_weak.upgrade() {
                 sync_cards(&ui, &ctrl);
@@ -513,8 +534,9 @@ fn main() -> Result<(), slint::PlatformError> {
         ui.on_swipe_left_card(move || {
             let mut ctrl = ctrl_rc.borrow_mut();
             let card = ctrl.workspace.swipe_left_switch().clone();
+            let fs = ctrl.open_apps_fullscreen;
             if !card.is_home {
-                ctrl.backend.focus_app(&card.id, card.pid);
+                ctrl.backend.focus_app(&card.id, card.pid, fs);
             }
             if let Some(ui) = ui_weak.upgrade() {
                 sync_cards(&ui, &ctrl);
@@ -594,12 +616,74 @@ fn main() -> Result<(), slint::PlatformError> {
         });
     }
 
-    // Form Factor & Orientation preset switcher (for testing Phone/Tablet modes)
+    // Form Factor & Orientation preset switcher + Shell settings actions
     {
         let ui_weak = ui.as_weak();
         ui.on_apply_form_factor_preset(move |preset| {
             if let Some(ui) = ui_weak.upgrade() {
                 apply_preset_state(&ui, preset.as_str(), true);
+            }
+        });
+    }
+    {
+        ui.on_tile_opacity_changed(move |_val| {});
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctrl_rc = Rc::clone(&controller);
+        ui.on_toggle_open_apps_fullscreen(move || {
+            let mut ctrl = ctrl_rc.borrow_mut();
+            ctrl.open_apps_fullscreen = !ctrl.open_apps_fullscreen;
+            if let Some(ui) = ui_weak.upgrade() {
+                ui.set_open_apps_fullscreen(ctrl.open_apps_fullscreen);
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let ctrl_rc = Rc::clone(&controller);
+        ui.on_toggle_start_with_windows(move || {
+            let mut ctrl = ctrl_rc.borrow_mut();
+            let next = !ctrl.start_with_windows;
+            ctrl.backend.set_start_with_windows(next);
+            ctrl.start_with_windows = next;
+            if let Some(ui) = ui_weak.upgrade() {
+                ui.set_start_with_windows(next);
+            }
+        });
+    }
+    {
+        let ctrl_rc = Rc::clone(&controller);
+        ui.on_rotate_screen(move || {
+            ctrl_rc.borrow_mut().backend.rotate_screen();
+        });
+    }
+    {
+        let ctrl_rc = Rc::clone(&controller);
+        ui.on_lock_device(move || {
+            ctrl_rc.borrow_mut().backend.lock_device();
+        });
+    }
+
+    // Fast WinEventHook sync timer (500ms) for instant external window card discovery on Windows 11
+    let hook_timer = Timer::default();
+    {
+        let ui_weak = ui.as_weak();
+        let ctrl_rc = Rc::clone(&controller);
+        hook_timer.start(TimerMode::Repeated, Duration::from_millis(500), move || {
+            let mut ctrl = ctrl_rc.borrow_mut();
+            if ctrl.backend.take_window_events_dirty() {
+                let mut changed = false;
+                for win in ctrl.backend.discover_open_windows() {
+                    if ctrl.workspace.register_external_window(win.id, win.title, win.pid) {
+                        changed = true;
+                    }
+                }
+                if changed {
+                    if let Some(ui) = ui_weak.upgrade() {
+                        sync_cards(&ui, &ctrl);
+                    }
+                }
             }
         });
     }

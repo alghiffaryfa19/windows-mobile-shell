@@ -6,6 +6,7 @@ component LiveTileCard inherits Rectangle {
     in property <bool> edit-mode: false;
     in property <int> live-phase: 0;
     in property <int> tile-index: 0;
+    in property <float> tile-opacity: 0.76;
 
     callback launch(string);
     callback cycle-size(string);
@@ -52,7 +53,7 @@ component LiveTileCard inherits Rectangle {
             width: 100%;
             height: 100%;
             background: root.tile.accent;
-            opacity: 0.30;
+            opacity: root.tile-opacity * 0.48;
         }
 
         tile-touch := TouchArea {
@@ -325,6 +326,7 @@ export component MetroGrid inherits Rectangle {
     in property <string> clock-date: "Friday, May 3";
     in property <int> open-app-count: 0;
     in property <int> live-phase: 0;
+    in property <float> tile-opacity: 0.76;
     in-out property <bool> edit-mode: false;
 
     out property <length> parallax-x: root.is-landscape ? (landscape-flick.content-x * 0.14) : 0px;
@@ -523,6 +525,7 @@ export component MetroGrid inherits Rectangle {
                     edit-mode: root.edit-mode;
                     live-phase: root.live-phase;
                     tile-index: idx;
+                    tile-opacity: root.tile-opacity;
                     x: tile.p-col * (root.p-cell + root.grid-gap);
                     y: tile.p-row * (root.p-cell + root.grid-gap);
                     width: tile.span-w * root.p-cell + (tile.span-w - 1) * root.grid-gap;
@@ -585,6 +588,7 @@ export component MetroGrid inherits Rectangle {
                     edit-mode: root.edit-mode;
                     live-phase: root.live-phase;
                     tile-index: idx;
+                    tile-opacity: root.tile-opacity;
                     x: tile.l-col * (root.l-cell + root.grid-gap);
                     y: tile.l-row * (root.l-cell + root.grid-gap);
                     width: tile.span-w * root.l-cell + (tile.span-w - 1) * root.grid-gap;
